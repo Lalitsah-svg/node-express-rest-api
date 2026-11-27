@@ -3,10 +3,18 @@ const {
   createPost
 } = require("../models/postModel");
 
+const {
+  uploadImage
+} = require("../utils/supabaseStorage");
+
 // GET POSTS WITH SEARCH + PAGINATION
 const getPosts = async (req, res) => {
   try {
-    let { page = 1, limit = 5, search = "" } = req.query;
+    let {
+      page = 1,
+      limit = 5,
+      search = ""
+    } = req.query;
 
     page = parseInt(page);
     limit = parseInt(limit);
@@ -25,7 +33,11 @@ const getPosts = async (req, res) => {
       });
     }
 
-    const result = await getAllPosts(page, limit, search.trim());
+    const result = await getAllPosts(
+      page,
+      limit,
+      search.trim()
+    );
 
     res.status(200).json({
       success: true,
@@ -37,6 +49,7 @@ const getPosts = async (req, res) => {
         totalPages: result.totalPages
       }
     });
+
   } catch (error) {
     console.error("Get posts error:", error.message);
 
@@ -47,10 +60,17 @@ const getPosts = async (req, res) => {
   }
 };
 
-// CREATE POST
+// CREATE POST WITH OPTIONAL IMAGE
 const createPostController = async (req, res) => {
   try {
-    const { title, content, authorId } = req.body;
+    console.log("BODY:", req.body);
+    console.log("FILE:", req.file);
+
+    const {
+      title,
+      content,
+      authorId
+    } = req.body || {};
 
     if (!title || !content || !authorId) {
       return res.status(400).json({
@@ -59,10 +79,21 @@ const createPostController = async (req, res) => {
       });
     }
 
+    let imageUrl = null;
+
+    if (req.file) {
+      console.log("Uploading image to Supabase...");
+
+      imageUrl = await uploadImage(req.file);
+
+      console.log("Image uploaded:", imageUrl);
+    }
+
     const post = await createPost(
       title.trim(),
       content.trim(),
-      authorId
+      authorId,
+      imageUrl
     );
 
     res.status(201).json({
@@ -70,8 +101,10 @@ const createPostController = async (req, res) => {
       message: "Post created successfully",
       data: post
     });
+
   } catch (error) {
-    console.error("Create post error:", error.message);
+    console.error("CREATE POST ERROR:", error);
+    console.error("ERROR MESSAGE:", error.message);
 
     res.status(500).json({
       success: false,

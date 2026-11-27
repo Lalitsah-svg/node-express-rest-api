@@ -26,6 +26,7 @@ const getAllPosts = async (page = 1, limit = 5, search = "") => {
       posts.content,
       posts.author_id,
       users.name AS author_name,
+      posts.image_url,
       posts.created_at,
       posts.updated_at
     FROM posts
@@ -49,14 +50,14 @@ const getAllPosts = async (page = 1, limit = 5, search = "") => {
 };
 
 // CREATE POST
-const createPost = async (title, content, authorId) => {
+const createPost = async (title, content, authorId, imageUrl = null) => {
   const result = await pool.query(
     `
-    INSERT INTO posts (title, content, author_id)
-    VALUES ($1, $2, $3)
+    INSERT INTO posts (title, content, author_id, image_url)
+    VALUES ($1, $2, $3, $4)
     RETURNING *
     `,
-    [title, content, authorId]
+    [title, content, authorId, imageUrl]
   );
 
   return result.rows[0];
