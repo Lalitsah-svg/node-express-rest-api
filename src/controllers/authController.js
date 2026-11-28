@@ -54,9 +54,11 @@ const signup = async (req, res) => {
       data: {
         id: newUser.id,
         name: newUser.name,
-        email: newUser.email
+        email: newUser.email,
+        role: newUser.role
       }
     });
+
   } catch (error) {
     console.error("Signup error:", error.message);
 
@@ -66,6 +68,7 @@ const signup = async (req, res) => {
     });
   }
 };
+
 
 // LOGIN
 const login = async (req, res) => {
@@ -105,7 +108,8 @@ const login = async (req, res) => {
     const token = jwt.sign(
       {
         id: user.id,
-        email: user.email
+        email: user.email,
+        role: user.role
       },
       JWT_SECRET,
       {
@@ -120,9 +124,11 @@ const login = async (req, res) => {
       data: {
         id: user.id,
         name: user.name,
-        email: user.email
+        email: user.email,
+        role: user.role
       }
     });
+
   } catch (error) {
     console.error("Login error:", error.message);
 
@@ -132,6 +138,7 @@ const login = async (req, res) => {
     });
   }
 };
+
 
 // GET PROFILE
 const getProfile = async (req, res) => {
@@ -149,6 +156,7 @@ const getProfile = async (req, res) => {
       success: true,
       data: user
     });
+
   } catch (error) {
     console.error("Profile error:", error.message);
 
@@ -158,6 +166,7 @@ const getProfile = async (req, res) => {
     });
   }
 };
+
 
 module.exports = {
   signup,

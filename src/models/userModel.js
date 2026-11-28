@@ -5,7 +5,7 @@ const createUser = async (name, email, password) => {
     `
     INSERT INTO users (name, email, password)
     VALUES ($1, $2, $3)
-    RETURNING id, name, email, created_at
+    RETURNING id, name, email, role, created_at
     `,
     [name, email, password]
   );
@@ -29,7 +29,7 @@ const findUserByEmail = async (email) => {
 const findUserById = async (id) => {
   const result = await pool.query(
     `
-    SELECT id, name, email, created_at
+    SELECT id, name, email, role, created_at
     FROM users
     WHERE id = $1
     `,
