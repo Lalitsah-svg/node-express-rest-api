@@ -1,3 +1,4 @@
+
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
@@ -7,18 +8,56 @@ const {
   findUserById
 } = require("../models/userModel");
 
-const JWT_SECRET =
-  process.env.JWT_SECRET || "development_secret_change_me";
+const JWT_SECRET = process.env.JWT_SECRET;
+
+if (!JWT_SECRET) {
+  throw new Error(
+    "JWT_SECRET is missing. Please configure it in the environment."
+  );
+}
+
+const isValidEmail = (email) => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
 
 // SIGNUP
 const signup = async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {};
 
-    if (!name || !email || !password) {
+    // Required field and type validation
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string"
+    ) {
       return res.status(400).json({
         success: false,
         message: "Name, email and password are required"
+      });
+    }
+
+    const normalizedName = name.trim();
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!normalizedName || !normalizedEmail || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password are required"
+      });
+    }
+
+    if (normalizedName.length > 50) {
+      return res.status(400).json({
+        success: false,
+        message: "Name must not exceed 50 characters"
+      });
+    }
+
+    if (!isValidEmail(normalizedEmail) || normalizedEmail.length > 254) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid email address"
       });
     }
 
@@ -29,7 +68,12 @@ const signup = async (req, res) => {
       });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    if (Buffer.byteLength(password, "utf8") > 72) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must not exceed 72 bytes"
+      });
+    }
 
     const existingUser = await findUserByEmail(normalizedEmail);
 
@@ -43,7 +87,7 @@ const signup = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const newUser = await createUser(
-      name.trim(),
+      normalizedName,
       normalizedEmail,
       hashedPassword
     );
@@ -58,7 +102,6 @@ const signup = async (req, res) => {
         role: newUser.role
       }
     });
-
   } catch (error) {
     console.error("Signup error:", error.message);
 
@@ -69,13 +112,17 @@ const signup = async (req, res) => {
   }
 };
 
-
 // LOGIN
 const login = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required"
@@ -83,6 +130,17 @@ const login = async (req, res) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+
+    if (
+      !isValidEmail(normalizedEmail) ||
+      normalizedEmail.length > 254 ||
+      Buffer.byteLength(password, "utf8") > 72
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email or password format"
+      });
+    }
 
     const user = await findUserByEmail(normalizedEmail);
 
@@ -128,7 +186,6 @@ const login = async (req, res) => {
         role: user.role
       }
     });
-
   } catch (error) {
     console.error("Login error:", error.message);
 
@@ -138,7 +195,6 @@ const login = async (req, res) => {
     });
   }
 };
-
 
 // GET PROFILE
 const getProfile = async (req, res) => {
@@ -156,7 +212,6 @@ const getProfile = async (req, res) => {
       success: true,
       data: user
     });
-
   } catch (error) {
     console.error("Profile error:", error.message);
 
@@ -166,7 +221,6 @@ const getProfile = async (req, res) => {
     });
   }
 };
-
 
 module.exports = {
   signup,
