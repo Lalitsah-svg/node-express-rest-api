@@ -1,0 +1,13 @@
+# Use this workspace to collaborate
+workspace:
+  id: 620213e2-1499-4e4e-8446-cf706833ebd3
+
+localResources:
+  collections:
+    - ../My Collection
+
+# Each entry here maps a local resource to one or more corresponding objects in Postman Cloud
+
+cloudResources:
+  collections:
+    ../My Collection: 60235205-847ac6c4-93af-4b0a-aa52-848256c9da9f

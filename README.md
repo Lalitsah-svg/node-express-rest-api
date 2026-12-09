@@ -1,94 +1,70 @@
-## Week 6: Image Upload
+## Week 7: Automated Testing
 
-Added image upload functionality for blog posts using **Supabase Storage**.
+Implemented automated API testing using **Jest** and **Supertest**.
 
-### Features
+### Testing Features
 
-- Upload images while creating posts
-- Supabase Storage integration
-- Supported image formats:
-  - JPG
-  - JPEG
-  - PNG
-  - WEBP
-- Maximum image size: **2 MB**
-- Server-side file type validation
-- Server-side file size validation
-- Uploaded image public URL stored in PostgreSQL
-- Image URL returned in the post API response
+- API homepage response testing
+- Invalid route and 404 response testing
+- Signup validation testing
+- Password validation testing
+- Login validation testing
+- Profile authentication testing
+- Admin route authorization testing
+- Invalid JWT token testing
+- User role permission testing
+- Admin role permission testing
+- Post creation validation testing
 
-### Upload Flow
+### Test Results
+
+- Total test cases: 12
+- Passed: 12
+- Failed: 0
+- Test suites: 1 passed
+
+### Code Coverage Report
+
+| Metric | Coverage |
+|---|---:|
+| Statements | 55.60% |
+| Branches | 29.16% |
+| Functions | 36.00% |
+| Lines | 55.60% |
+
+### How to Run Tests
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Run all tests:
+
+```bash
+npm test
+```
+
+Generate coverage report:
+
+```bash
+npm run test:coverage
+```
+
+The HTML coverage report is generated at:
 
 ```text
-Client
-  ↓
-Express API
-  ↓
-Multer File Validation
-  ↓
-Supabase Storage
-  ↓
-Public Image URL
-  ↓
-PostgreSQL image_url
+coverage/lcov-report/index.html
 ```
 
-### API Endpoint
+### Testing Tools
 
-```text
-POST /api/posts
-```
-
-For multipart form-data, use:
-
-| Field | Type | Required |
-|---|---|---|
-| title | text | Yes |
-| content | text | Yes |
-| authorId | text | Yes |
-| image | file | No |
-
-### Validation
-
-Images must be one of:
-
-```text
-JPG
-JPEG
-PNG
-WEBP
-```
-
-Maximum file size:
-
-```text
-2 MB
-```
-
-Invalid file types or oversized images are rejected by the API.
-
-### Example Successful Response
-
-```json
-{
-  "success": true,
-  "message": "Post created successfully",
-  "data": {
-    "id": "13",
-    "title": "API Image Upload Test",
-    "content": "Testing image upload without Postman",
-    "author_id": "1",
-    "image_url": "https://.../storage/v1/object/public/post-images/..."
-  }
-}
-```
-
-### Technology Used
-
+- Jest
+- Supertest
 - Node.js
 - Express.js
-- PostgreSQL
-- Supabase Storage
-- Multer
-- JWT Authentication
-- REST API
+
+### Learning Outcome
+
+Learned how to write automated API tests, validate HTTP responses, test JWT authentication and role-based authorization, and generate code coverage reports.
