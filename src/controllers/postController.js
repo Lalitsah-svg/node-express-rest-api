@@ -1,14 +1,33 @@
 
 const {
   getAllPosts,
-  createPost
+  getPostById,
+  createPost,
+  updatePost,
+  deletePost
 } = require("../models/postModel");
 
 const {
   uploadImage
 } = require("../utils/supabaseStorage");
 
-// GET POSTS WITH SEARCH + PAGINATION
+// VALIDATE POST ID
+const getValidId = (value) => {
+  if (!/^[1-9]\d*$/.test(String(value))) {
+    return null;
+  }
+
+  const id = Number(value);
+  return Number.isSafeInteger(id) ? id : null;
+};
+
+// CHECK POST OWNERSHIP
+const canManagePost = (post, user) => {
+  return user.role === "admin" ||
+    Number(post.author_id) === Number(user.id);
+};
+
+// GET ALL POSTS
 const getPosts = async (req, res) => {
   try {
     const rawPage = req.query.page ?? "1";
@@ -43,16 +62,13 @@ const getPosts = async (req, res) => {
     if (typeof search !== "string" || search.length > 200) {
       return res.status(400).json({
         success: false,
-        message: "Search must be a valid string of at most 200 characters"
+        message: "Invalid search query"
       });
     }
 
-    const page = Number(rawPage);
-    const limit = Number(rawLimit);
-
     const result = await getAllPosts(
-      page,
-      limit,
+      Number(rawPage),
+      Number(rawLimit),
       search.trim()
     );
 
@@ -76,31 +92,58 @@ const getPosts = async (req, res) => {
   }
 };
 
-// CREATE POST WITH OPTIONAL IMAGE
+// GET SINGLE POST
+const getSinglePost = async (req, res) => {
+  try {
+    const id = getValidId(req.params.id);
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid post ID"
+      });
+    }
+
+    const post = await getPostById(id);
+
+    if (!post) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found"
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: post
+    });
+  } catch (error) {
+    console.error("Get single post error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch post"
+    });
+  }
+};
+
+// CREATE POST
 const createPostController = async (req, res) => {
   try {
-    const {
-      title,
-      content,
-      authorId
-    } = req.body || {};
+    const { title, content } = req.body || {};
 
     if (
       typeof title !== "string" ||
-      typeof content !== "string" ||
-      authorId === undefined ||
-      authorId === null ||
-      String(authorId).trim() === ""
+      typeof content !== "string"
     ) {
       return res.status(400).json({
         success: false,
-        message: "Title, content and authorId are required"
+        message: "Title and content are required"
       });
     }
 
     const cleanTitle = title.trim();
     const cleanContent = content.trim();
-    const numericAuthorId = Number(authorId);
 
     if (!cleanTitle || cleanTitle.length > 150) {
       return res.status(400).json({
@@ -116,13 +159,12 @@ const createPostController = async (req, res) => {
       });
     }
 
-    if (
-      !Number.isSafeInteger(numericAuthorId) ||
-      numericAuthorId < 1
-    ) {
-      return res.status(400).json({
+    const authorId = Number(req.user.id);
+
+    if (!Number.isSafeInteger(authorId) || authorId < 1) {
+      return res.status(401).json({
         success: false,
-        message: "authorId must be a positive integer"
+        message: "Invalid authenticated user"
       });
     }
 
@@ -135,7 +177,7 @@ const createPostController = async (req, res) => {
     const post = await createPost(
       cleanTitle,
       cleanContent,
-      numericAuthorId,
+      authorId,
       imageUrl
     );
 
@@ -154,7 +196,132 @@ const createPostController = async (req, res) => {
   }
 };
 
+// UPDATE POST
+const updatePostController = async (req, res) => {
+  try {
+    const id = getValidId(req.params.id);
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid post ID"
+      });
+    }
+
+    const { title, content } = req.body || {};
+
+    if (
+      typeof title !== "string" ||
+      typeof content !== "string"
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Title and content are required"
+      });
+    }
+
+    const cleanTitle = title.trim();
+    const cleanContent = content.trim();
+
+    if (!cleanTitle || cleanTitle.length > 150) {
+      return res.status(400).json({
+        success: false,
+        message: "Title must contain 1 to 150 characters"
+      });
+    }
+
+    if (!cleanContent || cleanContent.length > 10000) {
+      return res.status(400).json({
+        success: false,
+        message: "Content must contain 1 to 10000 characters"
+      });
+    }
+
+    const existingPost = await getPostById(id);
+
+    if (!existingPost) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found"
+      });
+    }
+
+    if (!canManagePost(existingPost, req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot update this post"
+      });
+    }
+
+    const updatedPost = await updatePost(
+      id,
+      cleanTitle,
+      cleanContent
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Post updated successfully",
+      data: updatedPost
+    });
+  } catch (error) {
+    console.error("Update post error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to update post"
+    });
+  }
+};
+
+// DELETE POST
+const deletePostController = async (req, res) => {
+  try {
+    const id = getValidId(req.params.id);
+
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid post ID"
+      });
+    }
+
+    const existingPost = await getPostById(id);
+
+    if (!existingPost) {
+      return res.status(404).json({
+        success: false,
+        message: "Post not found"
+      });
+    }
+
+    if (!canManagePost(existingPost, req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot delete this post"
+      });
+    }
+
+    await deletePost(id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Post deleted successfully"
+    });
+  } catch (error) {
+    console.error("Delete post error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to delete post"
+    });
+  }
+};
+
 module.exports = {
   getPosts,
-  createPost: createPostController
+  getSinglePost,
+  createPost: createPostController,
+  updatePost: updatePostController,
+  deletePost: deletePostController
 };

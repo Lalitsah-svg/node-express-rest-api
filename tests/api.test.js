@@ -94,10 +94,25 @@ describe("Blog REST API Tests", () => {
     expect(response.body.message).toBe("Access token is required");
   });
 
-  // TEST 8: Create post validation
-  test("POST posts without required fields should return 400", async () => {
+
+  // TEST 8: Create post without token
+  test("POST posts without token should return 401", async () => {
     const response = await request(app)
       .post("/api/posts")
+      .send({});
+
+    expect(response.statusCode).toBe(401);
+    expect(response.body.success).toBe(false);
+    expect(response.body.message).toBe("Access token is required");
+  });
+
+  // TEST 9: Create post with token but missing fields
+  test("POST posts with missing fields should return 400", async () => {
+    const token = createToken("user");
+
+    const response = await request(app)
+      .post("/api/posts")
+      .set("Authorization", `Bearer ${token}`)
       .send({});
 
     expect(response.statusCode).toBe(400);
